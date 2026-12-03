@@ -389,6 +389,29 @@ for (i in 1:16)image(im2 <- matrix(allm$train$images[inds[i],], 28)[,28:1])
 for (i in 1:16)image(im2 <- matrix(allm$train$images[inds1[i],], 28)[,28:1]) # nice!
 ```
 
+# Here is material from Kaijie Zhang
+
+```{r pcrecon}
+# rebuild one image of each digit from its first k PCs, to see how much of the image k PCs keep
+ks = c(2, 5, 10, 20, 50)
+pcaR = prcomp_irlba(allm$train$images*1.0, max(ks))   # own PCA object, so other sections are not affected
+ex = sapply(0:9, function(d) which(allm$train$labels == d)[1])   # first image of each digit
+recon = function(i, k)   # image = center + rotation[, 1:k] %*% scores[1:k], clipped to 0-255
+  pmin(pmax(pcaR$center + pcaR$rotation[, 1:k, drop=FALSE] %*% pcaR$x[i, 1:k], 0), 255)
+
+par(mfrow=c(length(ks)+1, 10), mar=c(0.2,0.2,0.2,0.2), oma=c(0,4,0,0))
+for (r in 0:length(ks)) for (i in ex) {
+  img = if (r == 0) allm$train$images[i,] else recon(i, ks[r])
+  image(matrix(img, 28)[,28:1], col=gray.colors(256), axes=FALSE, asp=1, zlim=c(0,255))
+  if (i == ex[1]) mtext(if (r == 0) "orig" else paste0("k=", ks[r]), side=2, line=1, las=1)
+}
+par(mfrow=c(1,1))
+round(100*cumsum(pcaR$sdev^2)[ks]/pcaR$totalvar, 1)   # % of pixel variance kept by k PCs
+```
+
+With k = 5 (the number used by `m1`) only about a third of the pixel variance is
+kept, and the 4 is rebuilt as a blurry loop that looks like a 9. By k = 20 most
+digits are readable, and by k = 50 the reconstructions are close to the originals.
 # Effect of the Number of Clusters - Yizhi Zhang
 #In the original code, we used 10 clusters because there are 10 different digits in the MNIST dataset. However, I want to see how changing the number of clusters affects the clustering results. I will compare 5, 10, 15, and 20 clusters using the first 5 PCs.
 
